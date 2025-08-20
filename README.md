@@ -1,4 +1,4 @@
-# EasyBiz Ops - Simple Business Management System
+# stocknflow - Simple Business Management System
 
 A user-friendly Django-based business management system designed for non-accountants. Manage your inventory, sales, purchases, and vendor relationships with ease.
 
