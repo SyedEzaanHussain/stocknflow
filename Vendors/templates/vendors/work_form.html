@@ -1,0 +1,257 @@
+{% extends 'vendors/base.html' %}
+
+{% block title %}New Work Order{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h3>📋 New Work Order</h3>
+                    <p class="text-muted mb-0">Create a work order to give materials to vendor and track finished products</p>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="workOrderForm">
+                        {% csrf_token %}
+                        
+                        <!-- Basic Information -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">🏢 Vendor *</label>
+                                <select name="vendor_id" class="form-select" required>
+                                    <option value="">Select Vendor</option>
+                                    {% for vendor in vendors %}
+                                        <option value="{{ vendor.id }}">{{ vendor.name }} ({{ vendor.specialization }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">📅 Expected Completion</label>
+                                <input type="date" name="expected_completion" class="form-control">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">📝 Work Description *</label>
+                            <textarea name="work_description" class="form-control" rows="3" 
+                                      placeholder="Describe the work to be done..." required></textarea>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label">💰 Work Cost</label>
+                                <input type="number" name="work_cost" class="form-control" 
+                                       step="0.01" min="0" placeholder="0.00">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">📝 Notes</label>
+                                <textarea name="notes" class="form-control" rows="2" 
+                                          placeholder="Additional notes..."></textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Materials Given to Vendor -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>📦 Materials Given to Vendor</h5>
+                                <p class="text-muted mb-0">Select raw materials to give to the vendor</p>
+                            </div>
+                            <div class="card-body">
+                                <div id="materialsContainer">
+                                    <div class="row mb-3 material-row">
+                                        <div class="col-md-5">
+                                            <label class="form-label">Product</label>
+                                            <select name="product_0" class="form-select product-select">
+                                                <option value="">Select Product</option>
+                                                {% for product in products %}
+                                                    <option value="{{ product.id }}" data-stock="{{ product.current_stock }}">
+                                                        {{ product.name }} (Stock: {{ product.current_stock }})
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Quantity</label>
+                                            <input type="number" name="qty_0" class="form-control quantity-input" 
+                                                   step="0.01" min="0" placeholder="0">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Available Stock</label>
+                                            <input type="text" class="form-control stock-display" readonly>
+                                        </div>
+                                        <div class="col-md-1">
+                                            <label class="form-label">&nbsp;</label>
+                                            <button type="button" class="btn btn-outline-danger btn-sm remove-material" style="display: none;">
+                                                ❌
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="item_count" id="itemCount" value="1">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addMaterial">
+                                    ➕ Add Material
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Products to Receive -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5>📦 Products to Receive</h5>
+                                <p class="text-muted mb-0">Specify finished products to receive from vendor</p>
+                            </div>
+                            <div class="card-body">
+                                <div id="productsContainer">
+                                    <div class="row mb-3 product-row">
+                                        <div class="col-md-5">
+                                            <label class="form-label">Product</label>
+                                            <select name="received_product_0" class="form-select">
+                                                <option value="">Select Product</option>
+                                                {% for product in products %}
+                                                    <option value="{{ product.id }}">{{ product.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Expected Quantity</label>
+                                            <input type="number" name="received_qty_0" class="form-control" 
+                                                   step="0.01" min="0" placeholder="0">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Current Stock</label>
+                                            <input type="text" class="form-control" readonly>
+                                        </div>
+                                        <div class="col-md-1">
+                                            <label class="form-label">&nbsp;</label>
+                                            <button type="button" class="btn btn-outline-danger btn-sm remove-product" style="display: none;">
+                                                ❌
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="received_count" id="receivedCount" value="1">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addProduct">
+                                    ➕ Add Product
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                📋 Create Work Order
+                            </button>
+                            <a href="{% url 'vendors:work_list' %}" class="btn btn-outline-secondary">
+                                ❌ Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let materialCount = 1;
+let productCount = 1;
+
+// Add material row
+document.getElementById('addMaterial').addEventListener('click', function() {
+    const container = document.getElementById('materialsContainer');
+    const newRow = container.querySelector('.material-row').cloneNode(true);
+    
+    // Update names and clear values
+    newRow.querySelector('select').name = `product_${materialCount}`;
+    newRow.querySelector('select').value = '';
+    newRow.querySelector('input[type="number"]').name = `qty_${materialCount}`;
+    newRow.querySelector('input[type="number"]').value = '';
+    newRow.querySelector('.stock-display').value = '';
+    
+    // Show remove button
+    newRow.querySelector('.remove-material').style.display = 'block';
+    
+    container.appendChild(newRow);
+    materialCount++;
+    document.getElementById('itemCount').value = materialCount;
+    
+    // Add event listeners to new row
+    addMaterialRowListeners(newRow);
+});
+
+// Add product row
+document.getElementById('addProduct').addEventListener('click', function() {
+    const container = document.getElementById('productsContainer');
+    const newRow = container.querySelector('.product-row').cloneNode(true);
+    
+    // Update names and clear values
+    newRow.querySelector('select').name = `received_product_${productCount}`;
+    newRow.querySelector('select').value = '';
+    newRow.querySelector('input[type="number"]').name = `received_qty_${productCount}`;
+    newRow.querySelector('input[type="number"]').value = '';
+    newRow.querySelector('input[readonly]').value = '';
+    
+    // Show remove button
+    newRow.querySelector('.remove-product').style.display = 'block';
+    
+    container.appendChild(newRow);
+    productCount++;
+    document.getElementById('receivedCount').value = productCount;
+    
+    // Add event listeners to new row
+    addProductRowListeners(newRow);
+});
+
+// Remove material row
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('remove-material')) {
+        e.target.closest('.material-row').remove();
+        materialCount--;
+        document.getElementById('itemCount').value = materialCount;
+    }
+    
+    if (e.target.classList.contains('remove-product')) {
+        e.target.closest('.product-row').remove();
+        productCount--;
+        document.getElementById('receivedCount').value = productCount;
+    }
+});
+
+// Update stock display when product is selected
+function addMaterialRowListeners(row) {
+    const select = row.querySelector('.product-select');
+    const stockDisplay = row.querySelector('.stock-display');
+    
+    select.addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        if (option.dataset.stock) {
+            stockDisplay.value = option.dataset.stock;
+        } else {
+            stockDisplay.value = '';
+        }
+    });
+}
+
+function addProductRowListeners(row) {
+    const select = row.querySelector('select');
+    const stockDisplay = row.querySelector('input[readonly]');
+    
+    select.addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        if (option.dataset.stock) {
+            stockDisplay.value = option.dataset.stock;
+        } else {
+            stockDisplay.value = '';
+        }
+    });
+}
+
+// Add listeners to initial rows
+document.addEventListener('DOMContentLoaded', function() {
+    addMaterialRowListeners(document.querySelector('.material-row'));
+    addProductRowListeners(document.querySelector('.product-row'));
+});
+</script>
+{% endblock %}

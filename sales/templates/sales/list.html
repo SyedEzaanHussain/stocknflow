@@ -1,0 +1,184 @@
+{% extends 'sales/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>💰 Sales Orders</h2>
+            <p class="text-muted">Track your sales and customer payments</p>
+        </div>
+        <a href="{% url 'sales:sale_create' %}" class="btn btn-success">
+            ➕ New Sale
+        </a>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">🔍 Search</label>
+                    <input type="text" name="search" class="form-control" 
+                           value="{{ search_query }}" placeholder="Customer, invoice, or notes...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">👤 Customer</label>
+                    <select name="customer" class="form-select">
+                        <option value="">All Customers</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}" {% if customer_filter == customer.id|stringformat:"s" %}selected{% endif %}>
+                                {{ customer.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">📊 Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="delivered" {% if status_filter == 'delivered' %}selected{% endif %}>✅ Delivered</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>⏳ Pending</option>
+                        <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>💰 Paid</option>
+                        <option value="unpaid" {% if status_filter == 'unpaid' %}selected{% endif %}>💸 Unpaid</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">🔍 Search</button>
+                    </div>
+                </div>
+            </form>
+            
+            {% if search_query or customer_filter or status_filter %}
+                <div class="mt-3">
+                    <a href="{% url 'sales:sale_list' %}" class="btn btn-outline-secondary btn-sm">
+                        ❌ Clear Filters
+                    </a>
+                    <span class="text-muted ms-2">Showing {{ total_sales }} of {{ sales.paginator.count }} sales</span>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if sales %}
+        <div class="row">
+            {% for sale in sales %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">#{{ sale.pk }}</h6>
+                                <small class="text-muted">{{ sale.date|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="card-title">{{ sale.customer.name }}</h6>
+                            
+                            {% if sale.invoice_number %}
+                                <p class="text-muted mb-2">
+                                    <small>Invoice: {{ sale.invoice_number }}</small>
+                                </p>
+                            {% endif %}
+                            
+                            <div class="mb-3">
+                                <strong>Total: ${{ sale.total_amount }}</strong>
+                            </div>
+                            
+                            <!-- Status Badges -->
+                            <div class="mb-3">
+                                {% if sale.delivered %}
+                                    <span class="badge bg-success">✅ Delivered</span>
+                                {% else %}
+                                    <span class="badge bg-warning">⏳ Pending</span>
+                                {% endif %}
+                                
+                                {% if sale.received_amount >= sale.total_amount %}
+                                    <span class="badge bg-success">💰 Paid</span>
+                                {% elif sale.received_amount > 0 %}
+                                    <span class="badge bg-info">💳 Partially Paid</span>
+                                {% else %}
+                                    <span class="badge bg-danger">💸 Unpaid</span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Items Summary -->
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <strong>{{ sale.items.count }} items:</strong>
+                                    {% for item in sale.items.all|slice:":2" %}
+                                        {{ item.product.name }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                    {% if sale.items.count > 2 %}
+                                        ... and {{ sale.items.count|add:"-2" }} more
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{% url 'sales:detail' sale.pk %}" class="btn btn-sm btn-outline-success">
+                                👁️ View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if sales.has_other_pages %}
+            <nav aria-label="Sales pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if sales.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if customer_filter %}&customer={{ customer_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                                « First
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ sales.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if customer_filter %}&customer={{ customer_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                                ‹ Previous
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Page {{ sales.number }} of {{ sales.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if sales.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ sales.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if customer_filter %}&customer={{ customer_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                                Next ›
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ sales.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if customer_filter %}&customer={{ customer_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                                Last »
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <h3>💰 No sales found</h3>
+                <p class="text-muted">
+                    {% if search_query or customer_filter or status_filter %}
+                        Try adjusting your search criteria
+                    {% else %}
+                        Start by creating your first sale
+                    {% endif %}
+                </p>
+            </div>
+            <a href="{% url 'sales:sale_create' %}" class="btn btn-success btn-lg">
+                ➕ Create First Sale
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

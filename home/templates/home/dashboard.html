@@ -1,0 +1,118 @@
+ {% extends 'purchases/base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>📊 Business Dashboard</h2>
+            <p class="text-muted mb-0">At-a-glance metrics and alerts</p>
+        </div>
+    </div>
+
+    <!-- App launcher -->
+    <div class="row g-2 mb-3">
+        <div class="col-auto"><a class="btn btn-outline-primary" href="{% url 'sales:sale_list' %}">Sales</a></div>
+        <div class="col-auto"><a class="btn btn-outline-primary" href="{% url 'purchases:purchase_list' %}">Purchases</a></div>
+        <div class="col-auto"><a class="btn btn-outline-primary" href="{% url 'inventory:stock' %}">Inventory</a></div>
+        <div class="col-auto"><a class="btn btn-outline-primary" href="{% url 'vendors:work_list' %}">Vendors</a></div>
+    </div>
+
+    <!-- Quick add -->
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap gap-2">
+            <a class="btn btn-success" href="{% url 'inventory:product_create' %}?next=/">➕ Add Product</a>
+            <a class="btn btn-success" href="{% url 'sales:customer_create' %}?next=/">➕ Add Customer</a>
+            <a class="btn btn-success" href="{% url 'purchases:supplier_create' %}?next=/">➕ Add Supplier</a>
+        </div>
+    </div>
+
+    <!-- KPIs and Alerts (unchanged below) -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">💰 Sales Today</div>
+                    <div class="display-6">${{ sales_today }}</div>
+                    <div class="text-muted small">This Month: ${{ sales_month }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">📦 Inventory Value</div>
+                    <div class="display-6">${{ inventory_value }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">🛒 Outstanding Purchases</div>
+                    <div class="display-6">${{ payables_total }}</div>
+                    <div class="text-muted small">{{ payables_count }} invoice(s)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">🤝 Outstanding Sales</div>
+                    <div class="display-6">${{ receivables_total }}</div>
+                    <div class="text-muted small">{{ receivables_count }} invoice(s)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">⚠️ Low Stock Alerts</h5>
+                    <a href="{% url 'inventory:stock' %}" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                <div class="card-body">
+                    {% if low_stock_count %}
+                        <p class="text-muted">{{ low_stock_count }} product(s) at or below threshold (≤ {{ low_threshold }})</p>
+                        <ul class="list-group">
+                            {% for it in low_stock_preview %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>{{ it.name }}{% if it.type == 'raw' %} <span class="badge bg-secondary">Raw</span>{% else %} <span class="badge bg-info">Finished</span>{% endif %}</span>
+                                    <span class="text-danger fw-bold">{{ it.current_stock }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="text-muted">No low stock items.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">⏰ Alerts & Reminders</h5>
+                    <small class="text-muted">Act on issues that need attention: overdue invoices, unpaid bills, and low stock risks.</small>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Unpaid and overdue sales invoices (> {{ overdue_days }} days)
+                            <span class="badge {% if overdue_receivables %}bg-danger{% else %}bg-success{% endif %}">{{ overdue_receivables }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Unpaid and overdue purchase bills (> {{ overdue_days }} days)
+                            <span class="badge {% if overdue_payables %}bg-danger{% else %}bg-success{% endif %}">{{ overdue_payables }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Low stock items (≤ {{ low_threshold }})
+                            <span class="badge {% if low_stock_count %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ low_stock_count }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,51 @@
+{% extends 'purchases/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4>➕ Add Product</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                        <div class="mb-3">
+                            <label class="form-label">Name *</label>
+                            <input type="text" name="name" class="form-control" value="{{ form.name|default:'' }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" rows="2" class="form-control">{{ form.description|default:'' }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Type *</label>
+                            <select name="type" class="form-select" required>
+                                <option value="">Select</option>
+                                <option value="raw" {% if form.type == 'raw' %}selected{% endif %}>Raw Material</option>
+                                <option value="finished" {% if form.type == 'finished' %}selected{% endif %}>Finished Product</option>
+                            </select>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Price *</label>
+                                <input type="number" name="price" step="0.01" min="0" class="form-control" value="{{ form.price|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Starting Stock</label>
+                                <input type="number" name="current_stock" step="1" min="0" class="form-control" value="{{ form.current_stock|default:'0' }}">
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Save</button>
+                            <a href="{{ next|default:'/' }}" class="btn btn-outline-secondary">Back</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

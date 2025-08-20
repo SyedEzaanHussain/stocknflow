@@ -1,0 +1,186 @@
+{% extends 'purchases/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>📦 Create New Purchase</h2>
+    <p class="text-muted">Record what you bought and from whom</p>
+
+    <form method="post" onsubmit="updateTotal()" class="mt-4">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5>📋 Purchase Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Supplier:</strong></label>
+                            <select name="supplier_id" class="form-select" required>
+                                <option value="">-- Select Supplier --</option>
+                                {% for supplier in suppliers %}
+                                    <option value="{{ supplier.id }}">{{ supplier.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Invoice Number:</strong></label>
+                            <input type="text" name="invoice" class="form-control" placeholder="Optional">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Amount Paid:</strong></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" name="paid" class="form-control" value="0.00" min="0">
+                            </div>
+                            <small class="text-muted">Leave as 0 if you haven't paid yet</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Notes:</strong></label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="receive_now" id="receive_now">
+                            <label class="form-check-label" for="receive_now">
+                                <strong>✅ Receive goods now</strong> (update inventory immediately)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>🛍️ Items</h5>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addItem()">
+                            + Add Item
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="items">
+                            <div class="item-row mb-3 p-3 border rounded">
+                                <div class="row">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label">Product:</label>
+                                        <select name="product_0" class="form-select" required>
+                                            <option value="">-- Select Product --</option>
+                                            {% for product in products %}
+                                                <option value="{{ product.id }}">{{ product.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <label class="form-label">Quantity:</label>
+                                        <input type="number" name="qty_0" class="form-control" step="1" min="1" required oninput="calcTotal()">
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <label class="form-label">Price:</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            <input type="number" name="price_0" class="form-control" step="0.01" min="0" required oninput="calcTotal()">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="item_count" name="item_count" value="1">
+                        
+                        <div class="alert alert-info">
+                            <strong>Total: $<span id="display_total">0.00</span></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-success btn-lg">
+                💾 Save Purchase
+            </button>
+            <a href="{% url 'purchases:purchase_list' %}" class="btn btn-secondary btn-lg ms-2">
+                ❌ Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+    let itemIndex = 1;
+
+    function addItem() {
+        let itemsDiv = document.getElementById('items');
+        let newDiv = document.createElement('div');
+        newDiv.className = 'item-row mb-3 p-3 border rounded';
+        newDiv.innerHTML = `
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label">Product:</label>
+                    <select name="product_${itemIndex}" class="form-select" required>
+                        <option value="">-- Select Product --</option>
+                        {% for product in products %}
+                            <option value="{{ product.id }}">{{ product.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Quantity:</label>
+                    <input type="number" name="qty_${itemIndex}" class="form-control" step="1" min="1" required oninput="calcTotal()">
+                </div>
+                <div class="col-md-3 mb-2">
+                    <label class="form-label">Price:</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" name="price_${itemIndex}" class="form-control" step="0.01" min="0" required oninput="calcTotal()">
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="removeItem(this)">
+                🗑️ Remove Item
+            </button>
+        `;
+        itemsDiv.appendChild(newDiv);
+        itemIndex++;
+        document.getElementById('item_count').value = itemIndex;
+    }
+
+    function removeItem(button) {
+        button.parentElement.remove();
+        itemIndex--;
+        document.getElementById('item_count').value = itemIndex;
+        calcTotal();
+    }
+
+    function calcTotal() {
+        let total = 0;
+        const itemRows = document.querySelectorAll('.item-row');
+        
+        itemRows.forEach((row, index) => {
+            let qty = parseFloat(row.querySelector(`[name="qty_${index}"]`)?.value || 0);
+            let price = parseFloat(row.querySelector(`[name="price_${index}"]`)?.value || 0);
+            total += qty * price;
+        });
+        
+        document.getElementById('display_total').innerText = total.toFixed(2);
+    }
+
+    function updateTotal() {
+        calcTotal();
+    }
+</script>
+
+<style>
+    .item-row {
+        background-color: #f8f9fa;
+    }
+    .item-row:hover {
+        background-color: #e9ecef;
+    }
+</style>
+{% endblock %}

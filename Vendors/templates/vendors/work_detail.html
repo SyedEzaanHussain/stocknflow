@@ -1,0 +1,237 @@
+{% extends 'vendors/base.html' %}
+
+{% block title %}Work Order #{{ work_order.pk }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Work Order Details -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3>📋 Work Order #{{ work_order.pk }}</h3>
+                        <span class="badge bg-{% if work_order.status == 'given' %}warning{% elif work_order.status == 'in_progress' %}info{% elif work_order.status == 'completed' %}primary{% else %}success{% endif %} fs-6">
+                            {% if work_order.status == 'given' %}📦 Materials Given
+                            {% elif work_order.status == 'in_progress' %}⚙️ In Progress
+                            {% elif work_order.status == 'completed' %}✅ Completed
+                            {% else %}📦 Items Received{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>🏢 Vendor:</strong> {{ work_order.vendor.name }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>📅 Date Given:</strong> {{ work_order.date_given|date:"M d, Y" }}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>💰 Work Cost:</strong> ${{ work_order.work_cost }}
+                        </div>
+                        <div class="col-md-6">
+                            {% if work_order.expected_completion %}
+                                <strong>📅 Expected Completion:</strong> {{ work_order.expected_completion|date:"M d, Y" }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>📝 Work Description:</strong>
+                        <p class="mb-0">{{ work_order.work_description }}</p>
+                    </div>
+                    
+                    {% if work_order.notes %}
+                        <div class="mb-3">
+                            <strong>📝 Notes:</strong>
+                            <p class="mb-0">{{ work_order.notes }}</p>
+                        </div>
+                    {% endif %}
+                    
+                    {% if work_order.date_received %}
+                        <div class="mb-3">
+                            <strong>📦 Date Received:</strong> {{ work_order.date_received|date:"M d, Y" }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Materials Given -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>📦 Materials Given to Vendor</h5>
+                </div>
+                <div class="card-body">
+                    {% if materials_given %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in materials_given %}
+                                        <tr>
+                                            <td>{{ item.product.name }}</td>
+                                            <td>{{ item.quantity }}</td>
+                                            <td>${{ item.product.price }}</td>
+                                            <td>${{ item.total_value }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-info">
+                                        <th colspan="3">Total Materials Value:</th>
+                                        <th>${{ work_order.total_materials_given }}</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No materials specified.</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Products to Receive -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>📦 Products to Receive</h5>
+                </div>
+                <div class="card-body">
+                    {% if products_received %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Expected Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in products_received %}
+                                        <tr>
+                                            <td>{{ item.product.name }}</td>
+                                            <td>{{ item.quantity }}</td>
+                                            <td>${{ item.product.price }}</td>
+                                            <td>${{ item.total_value }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-success">
+                                        <th colspan="3">Total Products Value:</th>
+                                        <th>${{ work_order.total_products_received }}</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No products specified.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions Sidebar -->
+        <div class="col-lg-4">
+            <!-- Status Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>📊 Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Current Status:</strong><br>
+                        <span class="badge bg-{% if work_order.status == 'given' %}warning{% elif work_order.status == 'in_progress' %}info{% elif work_order.status == 'completed' %}primary{% else %}success{% endif %} fs-6">
+                            {% if work_order.status == 'given' %}📦 Materials Given
+                            {% elif work_order.status == 'in_progress' %}⚙️ In Progress
+                            {% elif work_order.status == 'completed' %}✅ Completed
+                            {% else %}📦 Items Received{% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Materials Value:</strong><br>
+                        ${{ work_order.total_materials_given }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Products Value:</strong><br>
+                        ${{ work_order.total_products_received }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Work Cost:</strong><br>
+                        ${{ work_order.work_cost }}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>⚡ Actions</h5>
+                </div>
+                <div class="card-body">
+                    {% if work_order.status == 'given' %}
+                        <form method="post" action="{% url 'vendors:give_materials' work_order.pk %}" class="mb-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning w-100">
+                                📦 Give Materials to Vendor
+                            </button>
+                            <small class="text-muted">This will deduct materials from inventory</small>
+                        </form>
+                    {% endif %}
+                    
+                    {% if work_order.status != 'received' %}
+                        <form method="post" action="{% url 'vendors:receive_products' work_order.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100">
+                                📦 Receive Products from Vendor
+                            </button>
+                            <small class="text-muted">This will add products to inventory</small>
+                        </form>
+                    {% endif %}
+                    
+                    {% if work_order.status == 'received' %}
+                        <div class="alert alert-success">
+                            ✅ Work order completed! All products have been received.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Quick Links -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>🔗 Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'vendors:vendor_detail' work_order.vendor.pk %}" class="btn btn-outline-primary">
+                            👥 View Vendor Details
+                        </a>
+                        <a href="{% url 'vendors:work_list' %}" class="btn btn-outline-secondary">
+                            📋 All Work Orders
+                        </a>
+                        <a href="{% url 'vendors:work_create' %}" class="btn btn-outline-success">
+                            ➕ New Work Order
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

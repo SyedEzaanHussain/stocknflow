@@ -1,0 +1,194 @@
+{% extends 'purchases/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>📦 Purchase #{{ purchase.pk }}</h2>
+            <p class="text-muted">{{ purchase.date|date:"F d, Y" }}</p>
+        </div>
+        <a href="{% url 'purchases:purchase_list' %}" class="btn btn-outline-secondary">
+            ← Back to List
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Purchase Details -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>📋 Purchase Info</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Supplier:</strong><br>
+                        <span class="text-primary">{{ purchase.supplier.name }}</span>
+                    </div>
+                    
+                    {% if purchase.invoice_number %}
+                        <div class="mb-3">
+                            <strong>Invoice #:</strong><br>
+                            <span>{{ purchase.invoice_number }}</span>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <strong>Total Amount:</strong><br>
+                        <span class="h5 text-success">${{ purchase.total_amount }}</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Amount Paid:</strong><br>
+                        <span class="h6">${{ purchase.paid_amount }}</span>
+                    </div>
+                    
+                    {% if purchase.remaining_amount > 0 %}
+                        <div class="mb-3">
+                            <strong>Still Owed:</strong><br>
+                            <span class="h6 text-danger">${{ purchase.remaining_amount }}</span>
+                        </div>
+                    {% endif %}
+                    
+                    {% if purchase.notes %}
+                        <div class="mb-3">
+                            <strong>Notes:</strong><br>
+                            <span>{{ purchase.notes }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Status Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>📊 Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Goods Status:</strong><br>
+                        {% if status == "Received" %}
+                            <span class="badge bg-success">✅ Received</span>
+                        {% else %}
+                            <span class="badge bg-warning">⏳ Pending</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Payment Status:</strong><br>
+                        {% if payment_status == "Paid" %}
+                            <span class="badge bg-success">💰 Paid</span>
+                        {% elif payment_status == "Partially Paid" %}
+                            <span class="badge bg-info">💳 Partially Paid</span>
+                        {% else %}
+                            <span class="badge bg-danger">💸 Unpaid</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>⚡ Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    {% if not purchase.received %}
+                        <form method="post" action="{% url 'purchases:receive' purchase.pk %}" class="mb-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100">
+                                📦 Receive Goods
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-success">
+                            ✅ Goods already received
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Payment Form -->
+                    <form method="post" action="{% url 'purchases:mark_paid' purchase.pk %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label"><strong>Record Payment:</strong></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" name="paid_amount" class="form-control" 
+                                       value="{{ purchase.paid_amount }}" step="0.01" min="0">
+                            </div>
+                            <small class="text-muted">Enter the total amount paid so far</small>
+                        </div>
+                        
+                        {% if purchase.remaining_amount > 0 %}
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Pay Remaining Amount:</strong></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" name="remaining_payment" class="form-control" 
+                                           value="{{ purchase.remaining_amount }}" step="0.01" min="0" max="{{ purchase.remaining_amount }}">
+                                </div>
+                                <small class="text-muted">Enter just the remaining amount you want to pay</small>
+                            </div>
+                        {% endif %}
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            💰 Update Payment
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Items List -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>🛍️ Items ({{ items.count }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if items %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in items %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ item.product.name }}</strong>
+                                                {% if item.product.current_stock %}
+                                                    <br><small class="text-muted">
+                                                        Stock: {{ item.product.current_stock }}
+                                                    </small>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ item.quantity }}</td>
+                                            <td>${{ item.unit_price }}</td>
+                                            <td><strong>${{ item.total_price }}</strong></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-active">
+                                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                        <td><strong>${{ purchase.total_amount }}</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted">No items found for this purchase.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

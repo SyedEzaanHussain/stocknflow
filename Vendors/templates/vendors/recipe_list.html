@@ -1,0 +1,26 @@
+{% extends 'vendors/base.html' %}
+
+{% block title %}Recipes{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>📖 Recipes</h2>
+    <p class="text-muted">List of production recipes</p>
+
+    {% if recipes %}
+        <div class="list-group">
+            {% for r in recipes %}
+                <a href="{% url 'vendors:recipe_detail' r.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ r.name }}</strong>
+                        <div class="small text-muted">Finished Product: {{ r.finished_product.name }}</div>
+                    </div>
+                    <span class="badge bg-secondary">Qty: {{ r.quantity_produced }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info">No recipes found.</div>
+    {% endif %}
+</div>
+{% endblock %}
